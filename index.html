@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recipe Share</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        .modal {
+            display: none; /* Initially hidden */
+        }
+        .modal.flex {
+            display: flex;
+        }
+        /* Simple animation for modals */
+        .modal-content {
+            animation: slide-up 0.3s ease-out;
+        }
+        @keyframes slide-up {
+            from {
+                transform: translateY(20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- Main Container -->
+    <div id="app" class="container mx-auto p-4 md:p-6">
+
+        <!-- Header -->
+        <header class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+            <h1 class="text-3xl font-bold text-orange-600">RecipeShare</h1>
+            <div class="w-full md:w-1/2 flex items-center gap-2">
+                <div class="relative w-full">
+                    <input type="text" id="searchInput" placeholder="Search for recipes..." class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-full focus:outline-none focus:ring-2 focus:ring-orange-500">
+                    <svg class="w-5 h-5 text-gray-400 absolute left-3 top-1/2 transform -translate-y-1/2" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+                <button id="addRecipeBtn" class="bg-orange-500 text-white px-4 py-2 rounded-full font-semibold hover:bg-orange-600 transition-colors shrink-0">New Recipe</button>
+            </div>
+        </header>
+
+        <!-- Category Filters -->
+        <div id="categoryFilters" class="flex flex-wrap gap-2 mb-6">
+            <!-- Categories will be dynamically inserted here -->
+        </div>
+
+        <!-- Recipes Grid -->
+        <main id="recipesGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+            <!-- Recipe cards will be dynamically inserted here -->
+        </main>
+        
+        <div id="no-recipes" class="hidden text-center py-16">
+            <h2 class="text-2xl font-semibold text-gray-600">No recipes found.</h2>
+            <p class="text-gray-500 mt-2">Why not add a new one?</p>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Add/Edit Recipe Modal -->
+    <div id="recipeFormModal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 items-center justify-center p-4">
+        <div class="modal-content bg-white w-full max-w-2xl rounded-lg shadow-xl max-h-[90vh] overflow-y-auto">
+            <form id="recipeForm" class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 id="formTitle" class="text-2xl font-bold">Add a New Recipe</h2>
+                    <button type="button" class="close-modal-btn text-gray-500 hover:text-gray-800">&times;</button>
+                </div>
+                <input type="hidden" id="recipeId">
+                
+                <div class="space-y-4">
+                    <div>
+                        <label for="recipeTitle" class="block text-sm font-medium text-gray-700">Title</label>
+                        <input type="text" id="recipeTitle" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500" required>
+                    </div>
+                    <div>
+                        <label for="recipeCategory" class="block text-sm font-medium text-gray-700">Category</label>
+                        <input type="text" id="recipeCategory" placeholder="e.g., Dessert, Pasta, Vegan" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500" required>
+                    </div>
+                    <div>
+                        <label for="recipeImage" class="block text-sm font-medium text-gray-700">Image</label>
+                        <input type="file" id="recipeImage" accept="image/*" class="mt-1 block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100">
+                        <img id="imagePreview" src="" class="mt-2 rounded-lg max-h-40 hidden" alt="Image Preview"/>
+                    </div>
+                    <div>
+                        <label for="recipeIngredients" class="block text-sm font-medium text-gray-700">Ingredients (one per line)</label>
+                        <textarea id="recipeIngredients" rows="4" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500" required></textarea>
+                    </div>
+                    <div>
+                        <label for="recipeInstructions" class="block text-sm font-medium text-gray-700">Instructions</label>
+                        <textarea id="recipeInstructions" rows="6" class="mt-1 block w-full border border-gray-300 rounded-md shadow-sm py-2 px-3 focus:outline-none focus:ring-orange-500 focus:border-orange-500" required></textarea>
+                    </div>
+                </div>
+                
+                <div class="mt-6 flex justify-end gap-3">
+                    <button type="button" class="close-modal-btn px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">Cancel</button>
+                    <button type="submit" class="px-4 py-2 bg-orange-500 text-white rounded-md hover:bg-orange-600">Save Recipe</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- View Recipe Modal -->
+    <div id="viewRecipeModal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 items-center justify-center p-4">
+        <div id="viewRecipeContent" class="modal-content bg-white w-full max-w-3xl rounded-lg shadow-xl max-h-[90vh] overflow-y-auto">
+            <!-- Content will be injected here -->
+        </div>
+    </div>
+
+    <!-- Custom Alert Modal -->
+    <div id="alertModal" class="modal fixed inset-0 bg-black bg-opacity-60 z-50 items-center justify-center p-4">
+        <div class="modal-content bg-white w-full max-w-sm rounded-lg shadow-xl p-6 text-center">
+            <p id="alertMessage" class="text-lg mb-4"></p>
+            <button id="alertOkBtn" class="px-6 py-2 bg-orange-500 text-white rounded-md hover:bg-orange-600">OK</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // DOM Elements
+            const recipesGrid = document.getElementById('recipesGrid');
+            const noRecipesView = document.getElementById('no-recipes');
+            const addRecipeBtn = document.getElementById('addRecipeBtn');
+            const recipeFormModal = document.getElementById('recipeFormModal');
+            const recipeForm = document.getElementById('recipeForm');
+            const viewRecipeModal = document.getElementById('viewRecipeModal');
+            const searchInput = document.getElementById('searchInput');
+            const categoryFilters = document.getElementById('categoryFilters');
+            const imagePreview = document.getElementById('imagePreview');
+            const recipeImageInput = document.getElementById('recipeImage');
+            const alertModal = document.getElementById('alertModal');
+            const alertMessage = document.getElementById('alertMessage');
+            const alertOkBtn = document.getElementById('alertOkBtn');
+
+            // App State
+            let state = {
+                recipes: [],
+                selectedCategory: 'All',
+                currentSearch: '',
+            };
+
+            // --- LOCAL STORAGE & STATE MANAGEMENT ---
+            function loadData() {
+                const data = localStorage.getItem('recipeAppData');
+                if (data) {
+                    state.recipes = JSON.parse(data);
+                } else {
+                    // Add dummy data if it's the first time
+                    addDummyData();
+                }
+            }
+
+            function saveData() {
+                localStorage.setItem('recipeAppData', JSON.stringify(state.recipes));
+            }
+            
+            function addDummyData() {
+                state.recipes = [
+                    {
+                        id: Date.now() + 1,
+                        title: "Classic Pancakes",
+                        category: "Breakfast",
+                        imageUrl: "https://placehold.co/600x400/f87171/ffffff?text=Pancakes",
+                        ingredients: ["1 1/2 cups all-purpose flour", "3 1/2 teaspoons baking powder", "1 teaspoon salt", "1 tablespoon white sugar", "1 1/4 cups milk", "1 egg", "3 tablespoons butter, melted"],
+                        instructions: "In a large bowl, sift together the flour, baking powder, salt and sugar. Make a well in the center and pour in the milk, egg and melted butter; mix until smooth. Heat a lightly oiled griddle or frying pan over medium high heat. Pour or scoop the batter onto the griddle, using approximately 1/4 cup for each pancake. Brown on both sides and serve hot.",
+                        likes: 15,
+                        saved: false
+                    },
+                    {
+                        id: Date.now() + 2,
+                        title: "Spaghetti Bolognese",
+                        category: "Pasta",
+                        imageUrl: "https://placehold.co/600x400/fb923c/ffffff?text=Spaghetti",
+                        ingredients: ["1 lb spaghetti", "1 lb ground beef", "1 onion, chopped", "2 cloves garlic, minced", "1 (28 ounce) can crushed tomatoes", "1 teaspoon dried oregano", "Salt and pepper to taste"],
+                        instructions: "Cook spaghetti according to package directions. Meanwhile, in a large skillet, cook ground beef, onion, and garlic over medium heat until beef is browned. Drain excess fat. Stir in crushed tomatoes, oregano, salt, and pepper. Bring to a simmer, then reduce heat and let it simmer for 15-20 minutes. Serve sauce over cooked spaghetti.",
+                        likes: 42,
+                        saved: true
+                    },
+                ];
+                saveData();
+            }
+            
+            // --- UI RENDERING ---
+            function render() {
+                renderRecipes();
+                renderCategories();
+            }
+
+            function renderRecipes() {
+                recipesGrid.innerHTML = '';
+                
+                let filteredRecipes = state.recipes;
+
+                // Apply category filter
+                if (state.selectedCategory !== 'All') {
+                    filteredRecipes = filteredRecipes.filter(r => r.category === state.selectedCategory);
+                }
+
+                // Apply search filter
+                if (state.currentSearch) {
+                    const searchTerm = state.currentSearch.toLowerCase();
+                    filteredRecipes = filteredRecipes.filter(r => 
+                        r.title.toLowerCase().includes(searchTerm) ||
+                        r.category.toLowerCase().includes(searchTerm) ||
+                        r.ingredients.some(i => i.toLowerCase().includes(searchTerm))
+                    );
+                }
+                
+                if(filteredRecipes.length === 0) {
+                    noRecipesView.style.display = 'block';
+                    recipesGrid.style.display = 'none';
+                } else {
+                    noRecipesView.style.display = 'none';
+                    recipesGrid.style.display = 'grid';
+                }
+
+                filteredRecipes.forEach(recipe => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-white rounded-lg shadow-md overflow-hidden transform hover:-translate-y-1 transition-transform duration-300 cursor-pointer';
+                    card.dataset.id = recipe.id;
+                    card.innerHTML = `
+                        <img src="${recipe.imageUrl}" alt="${recipe.title}" class="w-full h-40 object-cover">
+                        <div class="p-4">
+                            <span class="text-xs font-semibold text-orange-500 uppercase">${recipe.category}</span>
+                            <h3 class="text-lg font-bold mt-1 truncate">${recipe.title}</h3>
+                            <div class="flex justify-between items-center mt-4 text-gray-600">
+                                <div class="flex items-center gap-2">
+                                    <button class="like-btn p-1 rounded-full hover:bg-red-100" data-id="${recipe.id}">
+                                        <svg class="w-6 h-6 ${recipe.likes > 0 ? 'text-red-500 fill-current' : 'text-gray-500'}" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 016.364 0L12 7.636l1.318-1.318a4.5 4.5 0 016.364 6.364L12 20.364l-7.682-7.682a4.5 4.5 0 010-6.364z" />
+                                        </svg>
+                                    </button>
+                                    <span>${recipe.likes}</span>
+                                </div>
+                                <button class="save-btn p-1 rounded-full hover:bg-blue-100" data-id="${recipe.id}">
+                                    <svg class="w-6 h-6 ${recipe.saved ? 'text-blue-500 fill-current' : 'text-gray-500'}" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                                    </svg>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    card.addEventListener('click', (e) => {
+                        // Prevent opening modal if like/save button is clicked
+                        if (!e.target.closest('.like-btn') && !e.target.closest('.save-btn')) {
+                            openViewModal(recipe.id);
+                        }
+                    });
+                    recipesGrid.appendChild(card);
+                });
+            }
+            
+            function renderCategories() {
+                const categories = ['All', ...new Set(state.recipes.map(r => r.category))];
+                categoryFilters.innerHTML = categories.map(cat => `
+                    <button class="category-btn px-4 py-1.5 rounded-full text-sm font-medium transition-colors ${state.selectedCategory === cat ? 'bg-orange-500 text-white' : 'bg-gray-200 text-gray-700 hover:bg-gray-300'}" data-category="${cat}">
+                        ${cat}
+                    </button>
+                `).join('');
+            }
+            
+            function renderViewModal(recipe) {
+                const content = document.getElementById('viewRecipeContent');
+                content.innerHTML = `
+                    <div class="relative">
+                        <img src="${recipe.imageUrl}" alt="${recipe.title}" class="w-full h-64 object-cover rounded-t-lg">
+                         <button type="button" class="close-modal-btn absolute top-3 right-3 bg-white/70 rounded-full p-1 text-gray-800 hover:bg-white">&times;</button>
+                    </div>
+                    <div class="p-6">
+                        <div class="flex justify-between items-start">
+                             <div>
+                                <span class="text-sm font-semibold text-orange-500 uppercase">${recipe.category}</span>
+                                <h2 class="text-3xl font-bold mt-1">${recipe.title}</h2>
+                            </div>
+                             <div class="flex items-center gap-2 mt-2">
+                                <button class="edit-btn px-3 py-1.5 bg-blue-500 text-white text-sm rounded-md hover:bg-blue-600" data-id="${recipe.id}">Edit</button>
+                                <button class="delete-btn px-3 py-1.5 bg-red-500 text-white text-sm rounded-md hover:bg-red-600" data-id="${recipe.id}">Delete</button>
+                            </div>
+                        </div>
+                        
+                        <div class="mt-6">
+                            <h3 class="text-xl font-semibold mb-2 border-b pb-2">Ingredients</h3>
+                            <ul class="list-disc list-inside space-y-1 text-gray-700">
+                                ${recipe.ingredients.map(i => `<li>${i}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div class="mt-6">
+                            <h3 class="text-xl font-semibold mb-2 border-b pb-2">Instructions</h3>
+                            <p class="text-gray-700 whitespace-pre-wrap">${recipe.instructions}</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // --- EVENT HANDLERS ---
+            addRecipeBtn.addEventListener('click', () => openFormModal());
+
+            recipeForm.addEventListener('submit', handleFormSubmit);
+
+            searchInput.addEventListener('input', (e) => {
+                state.currentSearch = e.target.value;
+                renderRecipes();
+            });
+
+            categoryFilters.addEventListener('click', (e) => {
+                if (e.target.classList.contains('category-btn')) {
+                    state.selectedCategory = e.target.dataset.category;
+                    render();
+                }
+            });
+            
+            recipesGrid.addEventListener('click', (e) => {
+                const likeBtn = e.target.closest('.like-btn');
+                const saveBtn = e.target.closest('.save-btn');
+                
+                if (likeBtn) {
+                    const id = parseInt(likeBtn.dataset.id);
+                    const recipe = state.recipes.find(r => r.id === id);
+                    if (recipe) {
+                       recipe.likes = recipe.likes > 0 ? 0 : 1; // Simple toggle for dummy data
+                       saveData();
+                       renderRecipes();
+                    }
+                }
+                
+                if (saveBtn) {
+                    const id = parseInt(saveBtn.dataset.id);
+                    const recipe = state.recipes.find(r => r.id === id);
+                    if (recipe) {
+                       recipe.saved = !recipe.saved;
+                       saveData();
+                       renderRecipes();
+                    }
+                }
+            });
+            
+            viewRecipeModal.addEventListener('click', e => {
+                if (e.target.classList.contains('edit-btn')) {
+                    const id = parseInt(e.target.dataset.id);
+                    openFormModal(id);
+                }
+                if (e.target.classList.contains('delete-btn')) {
+                     const id = parseInt(e.target.dataset.id);
+                    if (confirm('Are you sure you want to delete this recipe?')) {
+                        deleteRecipe(id);
+                    }
+                }
+            });
+
+            recipeImageInput.addEventListener('change', function() {
+                if (this.files && this.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = (e) => {
+                        imagePreview.src = e.target.result;
+                        imagePreview.classList.remove('hidden');
+                    }
+                    reader.readAsDataURL(this.files[0]);
+                }
+            });
+            
+            alertOkBtn.addEventListener('click', () => alertModal.classList.remove('flex'));
+
+            // Close Modals
+            document.querySelectorAll('.modal').forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal || e.target.closest('.close-modal-btn')) {
+                       modal.classList.remove('flex');
+                    }
+                });
+            });
+
+            // --- HELPER FUNCTIONS ---
+            function openFormModal(id = null) {
+                recipeForm.reset();
+                imagePreview.classList.add('hidden');
+                imagePreview.src = '';
+
+                const formTitle = document.getElementById('formTitle');
+                if (id) {
+                    const recipe = state.recipes.find(r => r.id === id);
+                    formTitle.textContent = 'Edit Recipe';
+                    document.getElementById('recipeId').value = recipe.id;
+                    document.getElementById('recipeTitle').value = recipe.title;
+                    document.getElementById('recipeCategory').value = recipe.category;
+                    document.getElementById('recipeIngredients').value = recipe.ingredients.join('\n');
+                    document.getElementById('recipeInstructions').value = recipe.instructions;
+                    imagePreview.src = recipe.imageUrl;
+                    imagePreview.classList.remove('hidden');
+                } else {
+                    formTitle.textContent = 'Add a New Recipe';
+                    document.getElementById('recipeId').value = '';
+                }
+                recipeFormModal.classList.add('flex');
+            }
+
+            function openViewModal(id) {
+                const recipe = state.recipes.find(r => r.id === id);
+                if(recipe) {
+                    renderViewModal(recipe);
+                    viewRecipeModal.classList.add('flex');
+                }
+            }
+            
+            function handleFormSubmit(e) {
+                e.preventDefault();
+                const id = parseInt(document.getElementById('recipeId').value);
+                const imageFile = document.getElementById('recipeImage').files[0];
+
+                const processAndSave = (imageUrl) => {
+                    const recipeData = {
+                        title: document.getElementById('recipeTitle').value.trim(),
+                        category: document.getElementById('recipeCategory').value.trim(),
+                        ingredients: document.getElementById('recipeIngredients').value.trim().split('\n'),
+                        instructions: document.getElementById('recipeInstructions').value.trim(),
+                        imageUrl: imageUrl, // Use the provided imageUrl
+                    };
+
+                    if (id) { // Editing existing recipe
+                        const index = state.recipes.findIndex(r => r.id === id);
+                        const existingRecipe = state.recipes[index];
+                        state.recipes[index] = { ...existingRecipe, ...recipeData };
+                    } else { // Adding new recipe
+                        recipeData.id = Date.now();
+                        recipeData.likes = 0;
+                        recipeData.saved = false;
+                        state.recipes.push(recipeData);
+                    }
+                    saveData();
+                    render();
+                    recipeFormModal.classList.remove('flex');
+                };
+
+                // Handle image processing
+                if (imageFile) {
+                    // Check image size
+                    if(imageFile.size > 2 * 1024 * 1024) { // 2MB limit
+                        customAlert("Image is too large! Please upload an image smaller than 2MB.");
+                        return;
+                    }
+                    const reader = new FileReader();
+                    reader.onload = (e) => processAndSave(e.target.result);
+                    reader.readAsDataURL(imageFile);
+                } else {
+                    if (id) { // Editing without changing the image
+                        const existingImageUrl = state.recipes.find(r => r.id === id).imageUrl;
+                        processAndSave(existingImageUrl);
+                    } else { // Creating new without an image
+                         processAndSave('https://placehold.co/600x400/cccccc/ffffff?text=No+Image');
+                    }
+                }
+            }
+
+            function deleteRecipe(id) {
+                state.recipes = state.recipes.filter(r => r.id !== id);
+                saveData();
+                viewRecipeModal.classList.remove('flex');
+                render();
+            }
+            
+            function customAlert(message) {
+                alertMessage.textContent = message;
+                alertModal.classList.add('flex');
+            }
+            
+            // --- INITIALIZE APP ---
+            function init() {
+                loadData();
+                render();
+            }
+
+            init();
+        });
+    </script>
+</body>
+</html>
+
